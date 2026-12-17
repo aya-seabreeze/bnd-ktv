@@ -173,6 +173,7 @@ dialog .sec2{background:#EEF1F4}
       <button class="chip on" data-row="zh">中文翻譯</button>
       <button class="chip on" id="autoScrollBtn">自動捲動</button>
       <button class="chip on" id="wipeBtn">逐字變色</button>
+      <button class="chip on" id="wipeSpeedBtn" title="字變藍跟不上歌聲就按這裡切換">變色速度：標準</button>
       <button class="chip" data-off="-0.5" title="字幕太早出現就按這個">−0.5s</button>
       <span class="chip" id="offLabel" title="整體時間偏移（字幕對不上 MV 時調整）">偏移 0.0s</span>
       <button class="chip" data-off="0.5" title="字幕太晚出現就按這個">+0.5s</button>
@@ -390,7 +391,7 @@ const ALBUMS = [
    程式區
    ===================================================================== */
 const $ = s => document.querySelector(s);
-const state = { album:null, song:null, timing:[], active:-1, open:-1, calib:false, ptr:0, autoScroll:true, kwSel:null, rate:1, wipe:true };
+const state = { album:null, song:null, timing:[], active:-1, open:-1, calib:false, ptr:0, autoScroll:true, kwSel:null, rate:1, wipe:true, wipeK:1 };
 let player = null, playerReady = false, pendingVideo = null;
 
 const fmt = t => { if (t == null) return '--:--'; const m = Math.floor(t/60), s = (t%60); return `${m}:${s.toFixed(1).padStart(4,'0')}`; };
@@ -620,7 +621,7 @@ setInterval(() => {
   const el = document.getElementById('l'+idx);
   if (el && state.wipe){
     const w = prepWipe(el), start = T(idx), next = T(idx + 1);
-    const est = w.total * 0.3 + 0.4;                       // 約 0.3 秒一拍
+    const est = (w.total * 0.19 + 0.15) / state.wipeK;     // 約 0.19 秒一個韓文字（K-pop 一般演唱速度）
     const dur = Math.max(0.5, next != null ? Math.min(next - start - 0.15, est) : est);
     const beats = Math.min(1, (cur - start) / dur) * w.total;
     let k = w.cum.findIndex(c => c > beats + 0.001);
@@ -755,6 +756,15 @@ document.querySelectorAll('[data-row]').forEach(b => b.addEventListener('click',
 }));
 $('#autoScrollBtn').onclick = e => { state.autoScroll = !state.autoScroll; e.currentTarget.classList.toggle('on', state.autoScroll); };
 $('#calibBtn').onclick = () => setCalib(!state.calib);
+// 變色速度：標準 → 快 → 很快 → 慢 → 標準…（設定存在這台裝置）
+const WIPE_STEPS = [[1,'標準'],[1.3,'快'],[1.7,'很快'],[0.75,'慢']];
+function setWipeK(idx){
+  const [k, name] = WIPE_STEPS[idx]; state.wipeK = k; state.wipeIdx = idx;
+  $('#wipeSpeedBtn').textContent = `變色速度：${name}`; localStorage.setItem('bnd-ktv-wipe', idx);
+  document.querySelectorAll('.line').forEach(l => { if (l._chs) l._chs.shown = -1; });
+}
+setWipeK(+(localStorage.getItem('bnd-ktv-wipe') || 0) % WIPE_STEPS.length);
+$('#wipeSpeedBtn').onclick = () => { setWipeK((state.wipeIdx + 1) % WIPE_STEPS.length); toast($('#wipeSpeedBtn').textContent); };
 $('#wipeBtn').onclick = e => {
   state.wipe = !state.wipe; e.currentTarget.classList.toggle('on', state.wipe);
   if (!state.wipe) document.querySelectorAll('.line').forEach(l => l._chs && paintWipe(l, 0));
