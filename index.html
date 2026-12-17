@@ -176,15 +176,15 @@ dialog .sec2{background:#EEF1F4}
       <button class="chip" data-off="-0.5" title="字幕太早出現就按這個">−0.5s</button>
       <span class="chip" id="offLabel" title="整體時間偏移（字幕對不上 MV 時調整）">偏移 0.0s</span>
       <button class="chip" data-off="0.5" title="字幕太晚出現就按這個">+0.5s</button>
-      <button class="chip calib" id="calibBtn">🎙 創作者校準模式</button>
+      <button class="chip calib" id="calibBtn">⏱ 修正時間</button>
     </div>
     <div class="calib-bar">
       <div class="next" id="calibNext"></div>
-      <button class="cbtn main" id="markBtn">● 標記（Space）</button>
-      <button class="cbtn" id="undoBtn">↶ 上一句</button>
-      <button class="cbtn" id="exportBtn">⇪ 匯出 JSON</button>
+      <button class="cbtn main" id="markBtn">● 這句開始了！</button>
+      <button class="cbtn" id="exportBtn">📋 複製修正結果</button>
+      <button class="cbtn" id="undoBtn">↶ 復原</button>
       <button class="cbtn" id="importBtn">⇩ 匯入</button>
-      <button class="cbtn" id="resetBtn">清除本機校準</button>
+      <button class="cbtn" id="resetBtn">全部還原</button>
     </div>
   </div>
   <section class="lyrics" id="lyrics"></section>
@@ -548,9 +548,11 @@ function refreshStamps(){
   });
   if (state.calib){
     const L = state.song.lines[state.ptr];
-    $('#calibNext').innerHTML = L
-      ? `<b>下一句 #${state.ptr+1}/${state.song.lines.length}</b>：播放 MV，唱到這句開頭時按 Space<span>${esc(L.ko.replace(/[{}]/g,''))}</span>`
-      : `<b>✓ 全部 ${state.song.lines.length} 句已標記完成！</b><span>按「匯出 JSON」把時間軸貼給 Claude 寫死進資料。</span>`;
+    $('#calibNext').innerHTML = state.ptr < 0
+      ? `<b>① 點一下跑太慢的那句歌詞　② 聽到它開始唱，按「這句開始了」</b><span>可以一句一句慢慢修，改完按「📋 複製修正結果」</span>`
+      : L
+      ? `<b>① 點一下跑太慢的那句歌詞　② 聽到它開始唱，按「這句開始了」</b><span>目前：第 ${state.ptr+1} 句　${esc(L.ko.replace(/[{}]/g,''))}</span>`
+      : `<b>✓ 改好了！</b><span>按「📋 複製修正結果」，再貼給 Claude 就會更新到公開網站。</span>`;
   }
 }
 
@@ -631,20 +633,24 @@ setInterval(() => {
 function saveTiming(){ localStorage.setItem(tKey(), JSON.stringify(state.timing)); }
 function mark(){
   if (!playerReady) return toast('影片還在載入中');
-  if (state.ptr >= state.song.lines.length) return toast('已經標記到最後一句了');
+  if (state.ptr < 0) return toast('先點一下要修正的那句歌詞');
+  if (state.ptr >= state.song.lines.length) return toast('已經是最後一句了');
+  state.hist = state.hist || [];
+  state.hist.push([state.ptr, state.timing[state.ptr]]);
   state.timing[state.ptr] = Math.round((player.getCurrentTime() - state.offset) * 100) / 100;
   saveTiming();
   const done = state.ptr; state.ptr++;
+  toast(`✓ 已修正第 ${done+1} 句（可以繼續修下一句，或點其他句子）`);
   refreshStamps();
   const el = document.getElementById('l'+done);
   el.classList.add('active'); setTimeout(() => el.classList.remove('active'), 400);
   document.getElementById('l'+state.ptr)?.scrollIntoView({behavior:'smooth', block:'center'});
 }
 function undo(){
-  if (state.ptr <= 0) return;
-  state.ptr--; state.timing[state.ptr] = null;
-  while (state.timing.length && state.timing[state.timing.length-1] == null) state.timing.pop();
-  saveTiming(); refreshStamps();
+  const h = (state.hist || []).pop();
+  if (!h) return toast('沒有可以復原的修改');
+  state.ptr = h[0]; state.timing[state.ptr] = h[1];
+  saveTiming(); refreshStamps(); toast(`已復原第 ${state.ptr+1} 句`);
   document.getElementById('l'+state.ptr)?.scrollIntoView({behavior:'smooth', block:'center'});
 }
 function setCalib(on){
@@ -654,10 +660,10 @@ function setCalib(on){
   document.getElementById('l'+state.active)?.classList.remove('active'); state.active = -1;
   document.querySelectorAll('.line.past').forEach(n => n.classList.remove('past'));
   if (on){
-    state.ptr = state.timing.findIndex(t => t == null);
-    if (state.ptr < 0) state.ptr = state.timing.length;
+    // 有還沒對時的句子就從那句開始；全部都有時間就等使用者自己點要修的句子
+    state.ptr = state.song.lines.findIndex((_, i) => state.timing[i] == null);
     closeCard();
-    toast('校準模式：播放 MV，每句開頭按 Space（請先點一下頁面空白處，讓鍵盤焦點離開影片）');
+    toast('點一下跑太慢的那句歌詞，影片會從它前面 3 秒開始播');
   }
   refreshStamps();
 }
@@ -670,7 +676,7 @@ function openDlg(mode){
   d.dataset.mode = mode;
   if (mode === 'export'){
     $('#dlgTitle').textContent = '匯出時間軸 JSON';
-    $('#dlgDesc').textContent = '已自動複製！把這段貼給 Claude，就能寫死進這首歌的預設資料，所有 ONEDOOR 打開都會自動同步跟唱。';
+    $('#dlgDesc').textContent = '已經自動複製好了！直接回到和 Claude 的對話框，按 Ctrl + V 貼上送出，Claude 就會幫你更新到公開網站。';
     $('#jsonText').value = exportJSON();
     $('#dlgAction').textContent = '再複製一次';
     navigator.clipboard?.writeText($('#jsonText').value).catch(() => {});
@@ -732,7 +738,13 @@ $('#lyrics').addEventListener('click', e => {
   }
   if (e.target.closest('.card')) return;
   // 點非單字的空白處：跳轉到這句
-  if (state.calib){ state.ptr = i; refreshStamps(); return toast(`下一次標記會從第 ${i+1} 句開始`); }
+  if (state.calib){
+    // 修正時間：選好這句，影片從它前 3 秒開始播，等使用者聽到開始唱再按按鈕
+    state.ptr = i; refreshStamps();
+    const t0 = T(i) ?? (i ? T(i - 1) : 0) ?? 0;
+    seekPlay(Math.max(0, t0 - 3));
+    return toast(`第 ${i+1} 句：聽到它開始唱，就按「● 這句開始了！」`);
+  }
   const t = T(i);
   if (t == null) return toast('這句還沒有時間軸，可用「創作者校準模式」對拍');
   seekPlay(t);
@@ -760,9 +772,9 @@ $('#undoBtn').onclick = undo;
 $('#exportBtn').onclick = () => openDlg('export');
 $('#importBtn').onclick = () => openDlg('import');
 $('#resetBtn').onclick = () => {
-  if (!confirm('確定清除這台裝置上這首歌的校準秒數？（會回到內建預設時間軸）')) return;
+  if (!confirm('確定把你在這台裝置上修正的時間全部還原嗎？')) return;
   localStorage.removeItem(tKey()); localStorage.removeItem(oKey());
-  state.timing = (state.song.timing || []).slice(); state.ptr = 0; setOffset(state.song.offset || 0); toast('已清除本機校準');
+  state.timing = (state.song.timing || []).slice(); state.ptr = -1; state.hist = []; setOffset(state.song.offset || 0); toast('已還原成網站內建的時間');
 };
 $('#dlgClose').onclick = () => $('#jsonDlg').close();
 $('#dlgAction').onclick = () => {
