@@ -165,6 +165,7 @@ dialog .sec2{background:#EEF1F4}
   <div class="player-wrap" id="playerWrap">
     <div class="player-box"><div id="yt"></div></div>
     <div class="toolbar">
+      <a class="chip" id="mvBtn" target="_blank" rel="noopener" style="text-decoration:none" title="在 YouTube 開啟官方 MV">🎬 看 MV</a>
       <button class="chip speed on" data-rate="1">1x</button>
       <button class="chip speed" data-rate="0.75">0.75x</button>
       <button class="chip speed" data-rate="0.5">0.5x</button>
@@ -297,7 +298,8 @@ const ALBUMS = [
     id:`home`, title:`HOME`, type:`1st Studio Album`, year:2026, cover:`images/home.jpg`,
     songs:[
       {
-        id:`viral`, title:`VIRAL`, track:2, note:`Title`, youtubeId:`zGsj0fDHB_s`,
+        // youtubeId 用官方音源（KOZ Entertainment 自動產生），長度和音源一致，字幕才對得準；mvId 是官方 MV
+        id:`viral`, title:`VIRAL`, track:2, note:`Title`, youtubeId:`LKMCTq3ZfFk`, mvId:`zGsj0fDHB_s`,
         // 時間軸：先用音源版同步歌詞的時間戳對齊（部分句子為內插估算），
         // MV 若開頭較長，用工具列的「偏移」微調後匯出，再貼回這裡即可
         offset: 0,
@@ -423,8 +425,8 @@ const ALBUMS = [
         ]
       },
       {
-        id:`ddok`, title:`똑똑똑`, track:3, note:`Pre-release`, youtubeId:`WxGWMI2B7r8`,
-        // 時間軸取自音源版同步歌詞；MV 若開頭較長，用「偏移」微調
+        id:`ddok`, title:`똑똑똑`, track:3, note:`Pre-release`, youtubeId:`kmTZv6dxmDE`, mvId:`WxGWMI2B7r8`,
+        // 時間軸取自音源版同步歌詞（155 秒，和官方音源影片一致）
         offset: 0,
         timing:[4.52,7.69,10.63,13.72,17.07,20.09,22.5,25.61, 28.22,31.62,34.5,37.9, 40.56,43.66,46.64,49.11,
                 52.57,55.61,58.62,61.74,64.94,68.01,70.55, 73.68, 75.73,79.56,82.55,85.19, 88.42,91.66,94.47,97.15,
@@ -494,7 +496,8 @@ let player = null, playerReady = false, pendingVideo = null;
 const fmt = t => { if (t == null) return '--:--'; const m = Math.floor(t/60), s = (t%60); return `${m}:${s.toFixed(1).padStart(4,'0')}`; };
 const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); };
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tKey = () => `bnd-ktv-timing:${state.album.id}/${state.song.id}`;
+// v2：改用官方音源影片後，舊的本機修正（對 MV 調的）不再適用，所以換新的儲存名稱
+const tKey = () => `bnd-ktv-t2:${state.album.id}/${state.song.id}`;
 const oKey = () => tKey() + ':offset';
 // 第 i 句在 MV 上的實際秒數（= 時間軸 + 整體偏移）
 const T = i => state.timing[i] == null ? null : Math.max(0, state.timing[i] + state.offset);
@@ -793,9 +796,10 @@ function load(albumId, songId, push){
   const song = album.songs.find(s => s.id === songId) || album.songs[0];
   const changed = song !== state.song;
   state.album = album; state.song = song;
-  const saved = JSON.parse(localStorage.getItem(`bnd-ktv-timing:${album.id}/${song.id}`) || 'null');
+  const saved = JSON.parse(localStorage.getItem(`bnd-ktv-t2:${album.id}/${song.id}`) || 'null');
   state.timing = Array.isArray(saved) ? saved : (song.timing || []).slice();
-  const so = localStorage.getItem(`bnd-ktv-timing:${album.id}/${song.id}:offset`);
+  const so = localStorage.getItem(`bnd-ktv-t2:${album.id}/${song.id}:offset`);
+  const mv = $('#mvBtn'); mv.hidden = !song.mvId; mv.href = song.mvId ? `https://www.youtube.com/watch?v=${song.mvId}` : '#';
   state.offset = so != null ? +so : (song.offset || 0);
   renderAlbums(); renderSongs();
   if (changed){ renderLyrics(); loadVideo(song.youtubeId); }
