@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BOYNEXTDOOR 韓文 KTV 學習室</title>
+<meta name="theme-color" content="#2B5B84">
+<style>
+:root{
+  --door:#2B5B84; --door-d:#1E4463; --door-l:#4E7FA8;
+  --cream:#FAF8F5; --paper:#FFFFFF; --ink:#1F2A36; --muted:#6B7785;
+  --line:#E6E1DA; --card:#EAF2F9; --card-b:#C9DCEC; --hl:#FFF4D6; --warn:#C2410C;
+  --r:14px;
+  --font:"Pretendard","Noto Sans TC","Noto Sans KR","PingFang TC","Microsoft JhengHei","Malgun Gothic",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--font);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 10px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*{scroll-snap-align:start;flex:0 0 auto}
+
+/* ---------- 頂部標題列 ---------- */
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;max-width:1200px;margin:0 auto}
+.brand{flex:1;min-width:0}
+.brand .en{font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--door)}
+.brand h1{margin:2px 0 0;font-size:20px;font-weight:800;line-height:1.25}
+.share{border:1.5px solid var(--door);background:var(--paper);color:var(--door);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700;white-space:nowrap}
+.share:active{background:var(--door);color:#fff}
+
+/* ---------- 專輯/歌曲選單 ---------- */
+.picker{max-width:1200px;margin:0 auto}
+.plabel{padding:4px 16px 2px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+.album{width:132px;border:2px solid transparent;border-radius:16px;background:var(--paper);padding:6px;text-align:left;box-shadow:0 1px 3px rgba(31,42,54,.08);transition:border-color .2s,box-shadow .2s,transform .2s}
+.album img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 40%;border-radius:11px;background:#dde5ee}
+.album .an{font-weight:800;font-size:15px;margin:6px 2px 0}
+.album .ay{font-size:12px;color:var(--muted);margin:0 2px 2px}
+.album.on{border-color:var(--door);box-shadow:0 0 0 4px rgba(43,91,132,.18),0 6px 18px rgba(43,91,132,.35);transform:translateY(-1px)}
+.album.soon{opacity:.45;cursor:default}
+.pill{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px}
+.pill.on{background:var(--door);border-color:var(--door);color:#fff;box-shadow:0 3px 10px rgba(43,91,132,.3)}
+.pill small{font-weight:500;opacity:.75;margin-left:4px}
+
+/* ---------- 主舞台 ---------- */
+.stage{max-width:1200px;margin:0 auto;padding:0 0 85vh}
+.player-wrap{position:sticky;top:0;z-index:20;background:var(--cream);box-shadow:0 6px 12px -10px rgba(31,42,54,.35)}
+.player-box{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.player-box #yt,.player-box iframe{position:absolute;inset:0;width:100%;height:100%}
+.toolbar{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.toolbar::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;color:var(--muted)}
+.chip.on{border-color:var(--door);color:var(--door);background:#EEF4FA}
+.chip.calib.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.calib-bar{display:none;gap:8px;align-items:center;padding:8px 12px 10px;background:#FFF1E8;border-top:1px solid #F6D3BD;flex-wrap:wrap}
+.calib-on .calib-bar{display:flex}
+.calib-bar .next{flex:1 1 200px;min-width:0;font-size:13px;line-height:1.35}
+.calib-bar .next b{color:var(--warn)}
+.calib-bar .next span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.cbtn{border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;background:#fff;color:var(--warn);box-shadow:inset 0 0 0 1.5px #F2B993}
+.cbtn.main{background:var(--warn);color:#fff;box-shadow:none;padding:10px 16px;font-size:14px}
+
+/* ---------- 歌詞 ---------- */
+.lyrics{padding:8px 12px}
+.sec{margin:22px 4px 6px;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--door-l);text-transform:uppercase}
+.line{position:relative;background:var(--paper);border:1.5px solid transparent;border-radius:var(--r);padding:12px 14px 12px;margin:8px 0;cursor:pointer;transition:background .25s,border-color .25s,box-shadow .25s;scroll-margin-top:calc(var(--ph, 56.25vw) + 12px)}
+.line:hover{border-color:var(--line)}
+.line.active{background:var(--hl);border-color:#F2D58A;box-shadow:0 4px 14px rgba(196,150,30,.18)}
+.line.active .ko{color:var(--door-d)}
+.ch{transition:color .12s}
+.ch.sung{color:#3FA9F5}
+.kw .ch.sung{color:#1A8FE3}
+.line.past{opacity:.5}
+.line.past:hover,.line.past.open{opacity:1}
+.line.ptr{border-color:var(--warn);border-style:dashed}
+.lhead{display:flex;align-items:flex-start;gap:8px}
+.ko{flex:1;font-size:19px;font-weight:700;line-height:1.2}
+/* 每個字一欄：上面大字、下面小小的羅馬拼音＋空耳 */
+.u{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;margin:0 1px 6px}
+.u .m{font-size:19px;line-height:1.3}
+.u .r{font-size:10px;font-weight:500;font-style:italic;color:var(--door-l);line-height:1.25;white-space:nowrap}
+.u .k{font-size:10px;font-weight:500;color:#8A5A12;line-height:1.25;white-space:nowrap}
+.w{display:inline-block;white-space:nowrap}
+.sp{display:inline-block;width:.3em}
+.kw{display:inline-flex;align-items:flex-start;vertical-align:top;white-space:nowrap;border:0;background:#DCE8F3;color:var(--door-d);border-radius:12px;padding:2px 6px 0;margin:0 2px 4px;font-weight:800;font-size:inherit;transition:background .15s}
+.kw .u{margin-bottom:2px}
+.kw:hover{background:#C7DAEC}
+.kw.sel{background:var(--door);color:#fff}
+.kw.sel .r,.kw.sel .k{color:#E3EEF8}
+.sdrow{margin-top:2px}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:4px}
+.ana{border:1.5px solid var(--card-b);background:var(--card);color:var(--door);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.tstamp{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tstamp.none{opacity:.5}
+.rom{font-size:14px;color:var(--door-l);margin-top:2px;font-style:italic}
+.rom.en{font-style:normal;color:var(--muted);font-size:12px}
+.pr{font-size:14px;color:#8A5A12;margin-top:3px}
+.sd{display:inline-block;font-size:12px;font-style:normal;background:#FDEBD0;color:#8A4B0B;border-radius:6px;padding:1px 7px;margin:3px 4px 0 0}
+.zh{font-size:15px;color:var(--ink);margin-top:4px;padding-top:6px;border-top:1px dashed var(--line)}
+.hide-rom .u .r,.hide-pr .u .k,.hide-pr .sdrow,.hide-zh .zh{display:none}
+
+/* 解析卡：用 grid-rows 平滑展開 */
+.cwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.cwrap>div{overflow:hidden}
+.line.open .cwrap{grid-template-rows:1fr}
+.card{margin-top:12px;background:var(--card);border:1.5px solid var(--card-b);border-radius:12px;padding:12px 14px;cursor:default}
+.card h4{margin:0 0 6px;font-size:13px;color:var(--door);letter-spacing:.04em}
+.card h4+ul{margin-bottom:12px}
+.card ul{margin:0;padding:0;list-style:none}
+.vrow{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:7px 9px;border-radius:9px;margin-bottom:4px;background:rgba(255,255,255,.65);transition:background .2s,box-shadow .2s}
+.vrow.sel{background:#fff;box-shadow:0 0 0 2px var(--door)}
+.vrow .s{font-weight:800;color:var(--door-d);grid-row:span 2}
+.vrow .b{font-size:14px}
+.vrow .b em{font-style:normal;font-size:11px;background:var(--door);color:#fff;border-radius:5px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.vrow .m{font-size:13px;color:var(--muted)}
+.gl li{position:relative;padding:4px 0 4px 16px;font-size:14px;line-height:1.6}
+.gl li::before{content:"";position:absolute;left:3px;top:13px;width:6px;height:6px;border-radius:50%;background:var(--door-l)}
+.gl b{color:var(--door-d)}
+.cact{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
+.cact button{border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px}
+.cact .play{background:var(--door);color:#fff}
+.cact .again{background:#fff;color:var(--door);box-shadow:inset 0 0 0 1.5px var(--door)}
+.cact .x{background:transparent;color:var(--muted)}
+
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog{border:0;border-radius:16px;padding:18px;width:min(560px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(31,42,54,.45)}
+dialog h3{margin:0 0 6px;color:var(--door)}
+dialog p{margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.6}
+dialog textarea{width:100%;height:180px;font:12px/1.5 ui-monospace,Consolas,monospace;border:1.5px solid var(--line);border-radius:10px;padding:10px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+dialog .row button{border:0;border-radius:999px;padding:8px 16px;font-weight:700}
+dialog .pri{background:var(--door);color:#fff}
+dialog .sec2{background:#EEF1F4}
+
+/* ---------- 桌機：左影片右歌詞 ---------- */
+@media (min-width:960px){
+  .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding:8px 16px 85vh;align-items:start}
+  .player-wrap{top:12px;border-radius:16px;overflow:hidden;box-shadow:0 8px 28px rgba(31,42,54,.15);background:var(--paper)}
+  .lyrics{padding:0}
+  .line{scroll-margin-top:24px}
+  .album{width:150px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="en">ONEDOOR · SING &amp; LEARN</div>
+    <h1>BOYNEXTDOOR 韓文 KTV 學習室</h1>
+  </div>
+  <button class="share" id="shareBtn" title="複製目前這首歌的網址">🔗 複製分享網址</button>
+</header>
+
+<nav class="picker" aria-label="專輯與曲目">
+  <div class="plabel">選擇專輯 ALBUM</div>
+  <div class="hscroll" id="albumList"></div>
+  <div class="plabel">選擇歌曲 TRACK</div>
+  <div class="hscroll" id="songList"></div>
+</nav>
+
+<main class="stage" id="stage">
+  <div class="player-wrap" id="playerWrap">
+    <div class="player-box"><div id="yt"></div></div>
+    <div class="toolbar">
+      <button class="chip speed on" data-rate="1">1x</button>
+      <button class="chip speed" data-rate="0.75">0.75x</button>
+      <button class="chip speed" data-rate="0.5">0.5x</button>
+      <button class="chip on" data-row="rom">羅馬拼音</button>
+      <button class="chip on" data-row="pr">中文空耳</button>
+      <button class="chip on" data-row="zh">中文翻譯</button>
+      <button class="chip on" id="autoScrollBtn">自動捲動</button>
+      <button class="chip on" id="wipeBtn">逐字變色</button>
+      <button class="chip" data-off="-0.5" title="字幕太早出現就按這個">−0.5s</button>
+      <span class="chip" id="offLabel" title="整體時間偏移（字幕對不上 MV 時調整）">偏移 0.0s</span>
+      <button class="chip" data-off="0.5" title="字幕太晚出現就按這個">+0.5s</button>
+      <button class="chip calib" id="calibBtn">🎙 創作者校準模式</button>
+    </div>
+    <div class="calib-bar">
+      <div class="next" id="calibNext"></div>
+      <button class="cbtn main" id="markBtn">● 標記（Space）</button>
+      <button class="cbtn" id="undoBtn">↶ 上一句</button>
+      <button class="cbtn" id="exportBtn">⇪ 匯出 JSON</button>
+      <button class="cbtn" id="importBtn">⇩ 匯入</button>
+      <button class="cbtn" id="resetBtn">清除本機校準</button>
+    </div>
+  </div>
+  <section class="lyrics" id="lyrics"></section>
+</main>
+
+<dialog id="jsonDlg">
+  <h3 id="dlgTitle">匯出時間軸 JSON</h3>
+  <p id="dlgDesc"></p>
+  <textarea id="jsonText" spellcheck="false"></textarea>
+  <div class="row">
+    <button class="sec2" id="dlgClose">關閉</button>
+    <button class="pri" id="dlgAction">複製</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   資料區：之後要擴充只要改這裡
+   ---------------------------------------------------------------------
+   ALBUMS = [ { id, title, type, year, cover, songs:[ SONG, ... ] } ]
+   SONG   = { id, title, note, youtubeId, timing:[秒數...], lines:[ LINE... ] }
+   LINE   = {
+     sec : 段落名稱（有填才會顯示分段標題）
+     ko  : 原文。用 {大括號} 包住的片段會變成可點的重點單字膠囊，
+           依出現順序對應 v 陣列
+     rom : 羅馬拼音（英文句可留空）
+     pr  : 中文空耳
+     sd  : 連音／音變說明陣列
+     zh  : 繁中翻譯
+     v   : 重點單字 [{b:原型, p:詞性, m:中文}]，順序 = {} 出現順序
+     g   : 整句文法拆解（可用 <b>）
+   }
+   新增專輯：封面放 images/<專輯id>.jpg（用 YouTube 縮圖
+   https://img.youtube.com/vi/<影片ID>/maxresdefault.jpg 下載）
+   ===================================================================== */
+
+const CHORUS = () => [
+  {sec:`Chorus`, ko:`Girl, it must {go viral}`, rom:``, pr:`勾兒 依特 媽斯特 夠 外入`, zh:`女孩，這首歌一定要爆紅`,
+   v:[{b:`go viral`,p:`英文片語`,m:`（在網路上）爆紅、被瘋傳`}],
+   g:[`<b>must</b> 表示「一定要、非…不可」的強烈決心。`,`<b>viral</b> 原意「病毒的」，引申為像病毒一樣快速擴散 → 呼應後面的 virus。`]},
+  {ko:`내 {모습}이 {닿을 때까지}`, rom:`nae moseubi daeul ttaekkaji`, pr:`內 摸 思 比 他 呃兒 爹 嘎 吉`, sd:[`모습이 → [모스비] 連音`,`닿을 → [다을] ㅎ不發音`],
+   zh:`直到我的模樣傳到你那裡為止`,
+   v:[{b:`모습`,p:`名詞`,m:`樣子、模樣、身影`},{b:`닿다 ＋ -(으)ㄹ 때까지`,p:`動詞＋語尾`,m:`碰到、傳達到 ＋ 直到…的時候`}],
+   g:[`<b>내</b> = 나의「我的」。`,`<b>모습 + 이</b>：主格助詞 이（前字有收音用 이，無收音用 가）。`,`<b>닿다 → 닿을 때까지</b>：動詞語幹 + <b>-(으)ㄹ 때까지</b>「直到…時」，表示持續到某個時間點。`]},
+  {ko:`Girl, it must go viral`, rom:``, pr:`勾兒 依特 媽斯特 夠 外入`, zh:`女孩，這首歌一定要爆紅`, v:[],
+   g:[`重複副歌第一句，強化「一定要被你聽見」的執念。`]},
+  {ko:`너 {없는} 나는 {아파} virus`, rom:`neo eomneun naneun apa virus`, pr:`諾 偶姆 能 那 能 阿 怕 外入斯`, sd:[`없는 → [엄는] 鼻音化（ㅂ遇ㄴ變ㅁ）`],
+   zh:`沒有你的我好痛，像中了病毒`,
+   v:[{b:`없다`,p:`形容詞`,m:`沒有、不在`},{b:`아프다`,p:`形容詞`,m:`痛、生病、難受`}],
+   g:[`<b>너 없는 나</b>：「없다」+ 冠形詞語尾 <b>-는</b> 修飾後面的「나（我）」→「沒有你的我」。`,`<b>나는</b>：나 + 主題助詞 는。`,`<b>아파</b>：아프다 的半語現在式（ㅡ脫落：아프 + 아 → 아파）。`,`句尾接 virus，暗喻「想你」像病毒一樣讓人生病。`]},
+  {ko:`My {muse}`, rom:``, pr:`麥 謬斯`, zh:`我的繆思`,
+   v:[{b:`muse`,p:`英文名詞`,m:`繆思、靈感來源`}], g:[`你是我創作的靈感來源。`]},
+  {ko:`You're my {nicotine}, {caffeine}, baby`, rom:``, pr:`尤兒 麥 尼可聽 咖非因 貝比`, zh:`你是我的尼古丁、咖啡因，寶貝`,
+   v:[{b:`nicotine`,p:`英文名詞`,m:`尼古丁`},{b:`caffeine`,p:`英文名詞`,m:`咖啡因`}],
+   g:[`用兩種「會上癮」的物質比喻對方，表示戒不掉。`]},
+];
+const CHANT = () => [
+  {sec:`Outro Chant`, ko:`Oh, na-na-na, started with {fire}`, rom:``, pr:`喔 娜娜娜 斯打踢的 威斯 法爾`, zh:`喔，娜娜娜，從一把火開始`,
+   v:[{b:`start with`,p:`英文片語`,m:`以…開始`}], g:[`<b>started with fire</b>：一開始就燃燒得很熱烈。`]},
+  {ko:`Oh, na-na-na, we're going {higher}`, rom:``, pr:`喔 娜娜娜 威兒 夠因 嗨爾`, zh:`喔，娜娜娜，我們越飛越高`,
+   v:[{b:`higher`,p:`英文比較級`,m:`更高`}], g:[`<b>be going higher</b>：現在進行式，表示正在持續攀升。`]},
+];
+
+const ALBUMS = [
+  {
+    id:`home`, title:`HOME`, type:`1st Studio Album`, year:2026, cover:`images/home.jpg`,
+    songs:[
+      {
+        id:`viral`, title:`VIRAL`, note:`Title`, youtubeId:`zGsj0fDHB_s`,
+        // 時間軸：先用音源版同步歌詞的時間戳對齊（部分句子為內插估算），
+        // MV 若開頭較長，用工具列的「偏移」微調後匯出，再貼回這裡即可
+        offset: 0,
+        timing:[2.47,4.6,6.92,11.23,13.3,15.54,18,29.03,31.2,33.4,35.59,38.09,40.1,42.2,44.29,45.36,49.76,54.33,58.54,
+                61.34,64.92,70.17,73.68,76.6,77.9,79.74,82.4,84.67,87.4,88.67,90.97,93.13,95.5,97.83,102,106.72,110.73,
+                113.74,117.34,122.51,126.06,129.08,131.2,133.46,137.79,139.7,141.67,143.5,145.45,147.1,148.78,152.34,157.42,
+                161.02,167.88,172.27,176.54,180.96,184.25,188.54,192.5],
+        lines:[
+          {sec:`Intro`, ko:`"Sorry, love you"`, rom:``, pr:`搜瑞 拉夫 優`, zh:`「對不起，我愛你」`, v:[],
+           g:[`英文口語常省略主詞：(I'm) sorry, (I) love you。道歉與告白放在一起，是分手時最矛盾的一句話。`]},
+          {ko:`{Hate} these words`, rom:``, pr:`黑特 低斯 沃茲`, zh:`我討厭這些話`, v:[{b:`hate`,p:`英文動詞`,m:`討厭、憎恨`}],
+           g:[`省略主詞 I：(I) hate these words。`]},
+          {ko:`Maybe I {still}`, rom:``, pr:`沒比 艾 斯丟`, zh:`也許我仍然…`, v:[{b:`still`,p:`英文副詞`,m:`仍然、還是`}],
+           g:[`句子刻意沒說完（I still love you），留白製造遺憾感。`]},
+          {ko:`You're {gone}`, rom:``, pr:`尤兒 剛`, zh:`你已經離開了`, v:[{b:`gone`,p:`英文形容詞`,m:`離開了、不在了`}], g:[`be gone：已經走了、消失了。`]},
+          {ko:`So I {made} this song`, rom:``, pr:`搜 艾 妹得 第斯 頌`, zh:`所以我寫了這首歌`, v:[{b:`make a song`,p:`英文片語`,m:`做一首歌、寫歌`}], g:[`made 是 make 的過去式。`]},
+          {ko:`My {muse}`, rom:``, pr:`麥 謬斯`, zh:`我的繆思`, v:[{b:`muse`,p:`英文名詞`,m:`繆思、靈感來源`}], g:[`你是我創作的靈感來源。`]},
+          {ko:`You're my {nicotine}, {caffeine}, baby`, rom:``, pr:`尤兒 麥 尼可聽 咖非因 貝比`, zh:`你是我的尼古丁、咖啡因，寶貝`,
+           v:[{b:`nicotine`,p:`英文名詞`,m:`尼古丁`},{b:`caffeine`,p:`英文名詞`,m:`咖啡因`}], g:[`用兩種「會上癮」的物質比喻對方，表示戒不掉。`]},
+
+          {sec:`Verse 1`, ko:`{Congrats}, my baby`, rom:``, pr:`康古拉茲 麥 貝比`, zh:`恭喜你，我的寶貝`, v:[{b:`congrats`,p:`英文口語`,m:`恭喜（congratulations 的縮寫）`}],
+           g:[`帶點反諷的祝福：恭喜你離開我。`]},
+          {ko:`{빌고} {빌게}`, rom:`bilgo bilge`, pr:`逼兒 狗 逼兒 給`, sd:[`빌게 → [빌께] -ㄹ게 後的ㄱ硬音化`], zh:`我會一再為你祈求`,
+           v:[{b:`빌다 ＋ -고`,p:`動詞＋連接語尾`,m:`祈求、祈禱 ＋ 「…然後」`},{b:`빌다 ＋ -(으)ㄹ게`,p:`動詞＋終結語尾`,m:`祈求 ＋ 「我會…」（承諾）`}],
+           g:[`<b>V-고 V-다</b> 同一個動詞重複：表示「一再地、不斷地 V」，例：참고 참다（忍了又忍）。`,`<b>-(으)ㄹ게</b>：說話者對聽者的承諾、意志「我會…」，只能用在第一人稱。`]},
+          {ko:`{너라도} {꼭} {행복해}`, rom:`neorado kkok haengbokae`, pr:`諾 拉 都 夠 黑嗯 波 凱`, sd:[`행복해 → [행보캐] ㄱ+ㅎ 激音化成ㅋ`], zh:`至少你一定要幸福`,
+           v:[{b:`너 ＋ -라도`,p:`代名詞＋助詞`,m:`你 ＋「就算只有…也好／至少…」`},{b:`꼭`,p:`副詞`,m:`一定、務必`},{b:`행복하다`,p:`形容詞`,m:`幸福`}],
+           g:[`<b>N(이)라도</b>：退而求其次「哪怕是 N 也好」→ 我不幸福沒關係，至少你要幸福。`,`<b>행복해</b>：半語，這裡是帶祈願語氣的「要幸福喔」。`]},
+          {ko:`I {wish} you'd cry`, rom:``, pr:`艾 威許 尤得 誇伊`, zh:`我希望你會哭`, v:[{b:`wish`,p:`英文動詞`,m:`希望（常指不太可能的事）`}],
+           g:[`<b>I wish you would…</b>：真希望你會…，和上一句「祝你幸福」形成反差的真心話。`]},
+          {ko:`{따뜻한}`, rom:`ttatteutan`, pr:`搭 的 炭`, sd:[`따뜻한 → [따뜨탄] ㅅ變ㄷ再與ㅎ激音化成ㅌ`], zh:`溫暖的…`,
+           v:[{b:`따뜻하다`,p:`形容詞`,m:`溫暖的`}], g:[`形容詞語幹 + <b>-ㄴ</b>（冠形詞語尾）修飾下一句的「안녕」→「溫暖的道別」。`]},
+          {ko:`{안녕} {뒤} {싸늘하게}`, rom:`annyeong dwi ssaneulhage`, pr:`安 妞 堆 撒 呢 拉 給`, sd:[`싸늘하게 → [싸느라게] ㅎ弱化＋連音`], zh:`在（溫暖的）道別之後冷冷地…`,
+           v:[{b:`안녕`,p:`名詞／感嘆詞`,m:`你好／再見（打招呼與告別都用）`},{b:`뒤`,p:`名詞`,m:`後面、之後`},{b:`싸늘하다 ＋ -게`,p:`形容詞＋副詞化語尾`,m:`冷冰冰的 →「冷冷地」`}],
+           g:[`<b>N 뒤</b>：在 N 之後（= N 후）。`,`<b>A-게</b>：把形容詞變成副詞，修飾下一句的動詞「작별하다」。`,`안녕 同時是 hi 和 bye，呼應後面的 "Hi" turns to "Bye"。`]},
+          {ko:`{작별해} {줘}`, rom:`jakbyeolhae jwo`, pr:`掐 撇 來 啾`, sd:[`작별해 → [작뼈래] ㄱ後硬音化＋ㅎ弱化`], zh:`跟我道別吧`,
+           v:[{b:`작별하다`,p:`動詞`,m:`告別、道別`},{b:`-아/어 주다`,p:`補助動詞`,m:`為（我）做…`}],
+           g:[`<b>V-아/어 줘</b> = V-아/어 주다 的半語命令形「幫我…、請…」。`,`整句連起來：「在溫暖的再見之後，冷冷地跟我道別吧」。`]},
+          {ko:`"Hi" {turns to} "Bye"`, rom:``, pr:`嗨 疼斯 兔 掰`, zh:`「嗨」變成了「掰」`, v:[{b:`turn to`,p:`英文片語`,m:`變成`}],
+           g:[`呼應韓文「안녕」一個字同時是 hi 和 bye 的雙關。`]},
+
+          {sec:`Pre-Chorus`, ko:`Oh, right, {넌} {알겠지} 이 {멜로디} {속} message`, rom:`Oh, right, neon algetji i mellodi sok message`, pr:`喔 萊特 農 阿兒 給 吉 依 沒 囉 低 搜 妹誰吉`,
+           sd:[`넌 알겠지 → [너날겓찌] 連音＋硬音化`], zh:`喔對了，你應該懂吧，這段旋律裡的訊息`,
+           v:[{b:`너 ＋ -ㄴ(는)`,p:`代名詞＋主題助詞`,m:`你（넌 = 너는 的縮寫）`},{b:`알다 ＋ -겠지`,p:`動詞＋語尾`,m:`知道 ＋「應該…吧」`},{b:`멜로디`,p:`名詞（外來語）`,m:`旋律 melody`},{b:`속`,p:`名詞`,m:`裡面、之中`}],
+           g:[`<b>-겠지</b>：推測 -겠- + 確認語氣 -지 →「應該會…吧？」`,`<b>N 속</b>：在 N 裡面。<b>이</b> 是指示詞「這」。`]},
+          {ko:`For now, 내 {스토리}가 {거리}에 {울리게}`, rom:`For now, nae seutoriga georie ullige`, pr:`佛 鬧 內 思 偷 哩 嘎 口 哩 耶 烏兒 哩 給`, zh:`此刻，讓我的故事響徹街頭`,
+           v:[{b:`스토리`,p:`名詞（外來語）`,m:`故事 story`},{b:`거리`,p:`名詞`,m:`街道`},{b:`울리다 ＋ -게`,p:`動詞＋語尾`,m:`響起、迴盪 ＋「讓…、使得…」`}],
+           g:[`<b>N에</b>：地點助詞「在…」。`,`<b>V-게 (하다)</b>：表目的／使動「讓…能夠…」，這裡省略了後面的「하다」。`]},
+          {ko:`Day and night, {주위} 'round and 'round`, rom:`Day and night, juwi 'round and 'round`, pr:`嘚 恩 耐特 啾 葳 繞 恩 繞`, zh:`日日夜夜，在你周圍不停打轉`,
+           v:[{b:`주위`,p:`名詞`,m:`周圍、四周`}], g:[`韓英混搭：주위（周圍）+ 'round and 'round（一圈又一圈）。`]},
+          {ko:`{널} {붙잡으러} {갈 거야}`, rom:`neol butjabeureo gal geoya`, pr:`諾兒 不 掐 波 囉 卡兒 夠 呀`, sd:[`붙잡으러 → [붇짜브러]`,`갈 거야 → [갈 꺼야] 硬音化`], zh:`我會去把你抓住`,
+           v:[{b:`너 ＋ -ㄹ(를)`,p:`代名詞＋受格助詞`,m:`你（널 = 너를）`},{b:`붙잡다 ＋ -(으)러`,p:`動詞＋語尾`,m:`抓住、挽留 ＋「為了去…」`},{b:`가다 ＋ -(으)ㄹ 거야`,p:`動詞＋語尾`,m:`去 ＋「會…、要…」（未來／意志）`}],
+           g:[`<b>V-(으)러 가다</b>：「去做 V」，表移動的目的，後面只能接 가다／오다 等移動動詞。`,`<b>-(으)ㄹ 거야</b>：半語未來式「我會、我要」。`]},
+
+          ...CHORUS(),
+
+          {sec:`Verse 2`, ko:`{우리} {사이}{와는} {달라}, stage is my zone`, rom:`uri saiwaneun dalla, stage is my zone`, pr:`烏 哩 撒 依 哇 能 他 拉 斯貼吉 依斯 麥 鄒恩`, zh:`跟我們之間不一樣，舞台是我的主場`,
+           v:[{b:`우리`,p:`代名詞`,m:`我們`},{b:`사이`,p:`名詞`,m:`之間、關係`},{b:`-와(과) ＋ -는`,p:`助詞＋助詞`,m:`「跟…」＋ 對比強調`},{b:`다르다`,p:`形容詞`,m:`不同`}],
+           g:[`<b>N와/과 다르다</b>：與 N 不同。加上 <b>는</b> 表對比：「和我們的關係不同（舞台上我說了算）」。`,`<b>달라</b>：다르다 的半語，르不規則：다르 + 아 → 달라。`]},
+          {ko:`I run this show, {다시} set on my mode`, rom:`I run this show, dasi set on my mode`, pr:`艾 囕 第斯 秀 他 西 塞特 昂 麥 謀德`, zh:`這場秀由我主導，再次切換成我的模式`,
+           v:[{b:`다시`,p:`副詞`,m:`再次、重新`}], g:[`<b>run the show</b>：主導全局。韓文只插了「다시（再一次）」。`]},
+          {ko:`{남들} {몰래} 넌 {눈물} {흘릴 걸}, trust me`, rom:`namdeul mollae neon nunmul heullil geol, trust me`, pr:`男 的兒 摸兒 雷 農 努恩 木兒 呵兒 哩兒 夠兒 抽斯特 咪`, sd:[`흘릴 걸 → [흘릴 껄] 硬音化`], zh:`你會背著別人偷偷流淚，相信我`,
+           v:[{b:`남 ＋ -들`,p:`名詞＋複數`,m:`別人、他人們`},{b:`몰래`,p:`副詞`,m:`偷偷地、瞞著`},{b:`눈물`,p:`名詞`,m:`眼淚`},{b:`흘리다 ＋ -(으)ㄹ걸`,p:`動詞＋語尾`,m:`流（淚）＋「大概會…吧」`}],
+           g:[`<b>N 몰래</b>：瞞著 N、不讓 N 知道。`,`<b>눈물(을) 흘리다</b>：流淚，口語省略受格助詞 을。`,`<b>-(으)ㄹ걸</b>：語尾上揚表「推測」（應該會…吧），帶點篤定的挑釁感。`]},
+          {ko:`{걸게} 내 {저작권}`, rom:`geolge nae jeojakgwon`, pr:`摳兒 給 內 醜 架 官`, sd:[`걸게 → [걸께]`,`저작권 → [저작꿘] 硬音化`], zh:`我拿我的著作權打賭`,
+           v:[{b:`걸다 ＋ -(으)ㄹ게`,p:`動詞＋語尾`,m:`押上、打賭 ＋「我會…」`},{b:`저작권`,p:`名詞`,m:`著作權、版權`}],
+           g:[`倒裝句：原本語順是「내 저작권(을) 걸게」。`,`<b>N을 걸다</b>：拿 N 當賭注；身為創作歌手，賭上最珍貴的版權。`]},
+          {ko:`이 {노랜} {도배될 거야} {네} feed에`, rom:`i noraen dobaedoel geoya ne feed-e`, pr:`依 諾 雷恩 頭 貝 對兒 夠 呀 尼 fee德 耶`, sd:[`네 → 口語常唸成 [니]，避免和「내」混淆`], zh:`這首歌會洗版你的動態`,
+           v:[{b:`노래 ＋ -ㄴ(는)`,p:`名詞＋主題助詞`,m:`歌（노랜 = 노래는）`},{b:`도배되다 ＋ -(으)ㄹ 거야`,p:`動詞＋語尾`,m:`被洗版（原意：被貼滿壁紙）＋「會…」`},{b:`네`,p:`代名詞`,m:`你的（= 너의）`}],
+           g:[`<b>도배</b> 原指貼壁紙，網路用語引申為「洗版、刷屏」。<b>-되다</b> 表被動。`,`倒裝句：正常語順「이 노래는 네 피드에 도배될 거야」。`]},
+          {ko:`{그때} {날} {마주한다면} 꼭 {click해}`, rom:`geuttae nal majuhandamyeon kkok click-hae`, pr:`可 爹 那兒 媽 啾 憨 搭 謬恩 夠 克哩克 嘿`, zh:`到時候如果你遇見我，一定要點進來`,
+           v:[{b:`그때`,p:`名詞`,m:`那時候`},{b:`나 ＋ -ㄹ(를)`,p:`代名詞＋受格助詞`,m:`我（날 = 나를）`},{b:`마주하다 ＋ -ㄴ다면`,p:`動詞＋語尾`,m:`面對、遇上 ＋「如果…的話」`},{b:`click하다`,p:`動詞`,m:`點擊（英文＋하다）`}],
+           g:[`<b>-ㄴ/는다면</b>：假設條件「如果（真的）…的話」，比 -(으)면 更強調假設。`,`<b>英文 + 하다</b>：韓語常把英文單字加上 하다 變成動詞。`]},
+          {ko:`Look at my {next step}`, rom:``, pr:`路克 艾特 麥 內斯特 斯戴普`, zh:`看看我的下一步`, v:[{b:`next step`,p:`英文片語`,m:`下一步`}], g:[`祈使句，命令對方注視自己。`]},
+          {ko:`You just {sip}, sip, I'm your nicotine`, rom:``, pr:`尤 甲斯特 細噗 細噗 艾姆 尤兒 尼可聽`, zh:`你只是小口啜飲，我就是你的尼古丁`, v:[{b:`sip`,p:`英文動詞`,m:`小口喝、啜飲`}],
+           g:[`意思是：就算你只淺嚐一點點，也會對我上癮。`]},
+
+          {sec:`Pre-Chorus 2`, ko:`All night, {백색소음}에 {써내린} {가삿말}이`, rom:`All night, baeksaeksoeume sseonaerin gasanmari`, pr:`歐 耐特 貝 颯 搜 呃 妹 搜 內 林 卡 三 媽 哩`, sd:[`백색 → [백쌕]`,`가삿말이 → [가산마리] ㅅ在ㅁ前變ㄴ＋連音`], zh:`整夜伴著白噪音寫下的歌詞`,
+           v:[{b:`백색소음`,p:`名詞`,m:`白噪音`},{b:`써내리다 ＋ -ㄴ`,p:`動詞＋冠形詞語尾（過去）`,m:`一路寫下來 →「寫下的」`},{b:`가삿말`,p:`名詞`,m:`歌詞（= 가사）`}],
+           g:[`<b>V-(으)ㄴ + N</b>：動詞過去式冠形詞，修飾名詞「寫下的歌詞」。`,`<b>-에</b> 這裡表伴隨的環境「在白噪音中」。`,`<b>가삿말</b> = 가사 + 사이시옷(ㅅ) + 말，所以唸 [가산말]。`]},
+          {ko:`Right now, {점점} {커져} {객석}에 {퍼지네}`, rom:`Right now, jeomjeom keojyeo gaekseoge peojine`, pr:`萊特 鬧 寵 寵 摳 久 給 搜 給 波 及 內`, sd:[`객석에 → [객써게] 硬音化＋連音`], zh:`此刻越來越響亮，在觀眾席間擴散開來`,
+           v:[{b:`점점`,p:`副詞`,m:`漸漸、越來越`},{b:`커지다`,p:`動詞`,m:`變大`},{b:`객석`,p:`名詞`,m:`觀眾席`},{b:`퍼지다 ＋ -네`,p:`動詞＋感嘆語尾`,m:`擴散、蔓延 ＋「…呢！」`}],
+           g:[`<b>커져</b> = 커지다 + -어，在這裡當連接「變大，然後…」。`,`<b>-네</b>：說話者當下發現、感嘆的語氣。`]},
+          {ko:`Day and night, {다시} 'round and 'round`, rom:`Day and night, dasi 'round and 'round`, pr:`嘚 恩 耐特 他 西 繞 恩 繞`, zh:`日日夜夜，再一次不停打轉`, v:[{b:`다시`,p:`副詞`,m:`再次`}], g:[`對應第一段的「주위」，這次換成「다시（再一次）」。`]},
+          {ko:`{널} {붙잡으러} {갈 거야}`, rom:`neol butjabeureo gal geoya`, pr:`諾兒 不 掐 波 囉 卡兒 夠 呀`, sd:[`붙잡으러 → [붇짜브러]`,`갈 거야 → [갈 꺼야]`], zh:`我會去把你抓住`,
+           v:[{b:`너 ＋ -ㄹ(를)`,p:`代名詞＋受格助詞`,m:`你（널 = 너를）`},{b:`붙잡다 ＋ -(으)러`,p:`動詞＋語尾`,m:`抓住 ＋「為了去…」`},{b:`가다 ＋ -(으)ㄹ 거야`,p:`動詞＋語尾`,m:`去 ＋「會…」`}],
+           g:[`<b>V-(으)러 가다</b>：去做 V。`,`<b>-(으)ㄹ 거야</b>：半語未來／意志。`]},
+
+          ...CHORUS(),
+
+          {sec:`Bridge`, ko:`{까지} {다} {듣게} {목이 쉬게} {불러}`, rom:`kkaji da deutge mogi swige bulleo`, pr:`嘎 吉 他 的 給 摸 基 虛 給 布 囉`, sd:[`듣게 → [듣께]`,`목이 → [모기] 連音`], zh:`（直到最後）讓你全部聽完，我唱到嗓子都啞了`,
+           v:[{b:`-까지`,p:`助詞`,m:`到…為止`},{b:`다`,p:`副詞`,m:`全部、都`},{b:`듣다 ＋ -게`,p:`動詞＋語尾`,m:`聽 ＋「讓…」`},{b:`목이 쉬다`,p:`慣用語`,m:`嗓子啞了`},{b:`부르다`,p:`動詞`,m:`唱（歌）、叫喚`}],
+           g:[`<b>까지</b> 接在前一句的尾巴（如「끝까지」直到最後），歌詞斷句在這裡。`,`<b>-게</b> 兩次出現：「讓你都聽到」、「唱到嗓子啞」，表結果／程度。`,`<b>불러</b>：부르다 的半語，르不規則：부르 + 어 → 불러。`]},
+          {ko:`{Wherever} you go`, rom:``, pr:`威爾哎佛 尤 夠`, zh:`無論你去哪裡`, v:[{b:`wherever`,p:`英文連接詞`,m:`無論哪裡`}], g:[`讓步子句：不管你走到哪裡（都會聽到我的歌）。`]},
+          {ko:`{듣다} {한 번}은 꼭 {찾아와} 날 {보러}`, rom:`deutda han beoneun kkok chajawa nal boreo`, pr:`的 搭 憨 波 能 夠 掐 加 哇 那兒 波 囉`, sd:[`듣다 → [듣따]`,`한 번은 → [한 버는]`,`찾아와 → [차자와] 連音`], zh:`聽著聽著，總有一次一定要來找我`,
+           v:[{b:`듣다 ＋ -다(가)`,p:`動詞＋連接語尾`,m:`聽 ＋「做著做著…（轉為）」`},{b:`한 번`,p:`名詞`,m:`一次`},{b:`찾아오다`,p:`動詞`,m:`來找、來訪`},{b:`보다 ＋ -(으)러`,p:`動詞＋語尾`,m:`看、見 ＋「為了…」`}],
+           g:[`<b>V-다(가)</b>：動作進行中轉換到另一個動作，口語省略「가」→ 듣다 = 듣다가「聽著聽著」。`,`<b>한 번은</b>：「은」表強調「至少一次」。`,`倒裝：正常語順「날 보러 꼭 찾아와」，<b>-러</b> 搭配移動動詞 찾아오다。`]},
+          {ko:`Yeah, {손가락} {걸어}`, rom:`Yeah, songarak georeo`, pr:`耶 鬆 嘎 拉 摳 囉`, sd:[`손가락 → [손까락]`,`걸어 → [거러] 連音`], zh:`來，我們打勾勾約定`,
+           v:[{b:`손가락`,p:`名詞`,m:`手指`},{b:`걸다`,p:`動詞`,m:`勾、掛`}],
+           g:[`<b>손가락(을) 걸다</b>：勾手指＝打勾勾約定。`,`<b>걸어</b>：半語命令／勸誘「勾吧」。`]},
+          {ko:`Oh, I {switched up} for real, sure`, rom:``, pr:`喔 艾 斯威去特 阿普 佛 瑞兒 修爾`, zh:`喔，我是真的變了，當然`, v:[{b:`switch up`,p:`英文口語`,m:`改變、轉變（態度／風格）`}], g:[`for real：說真的、認真的。`]},
+          {ko:`{네} {머릴} 'round and 'round`, rom:`ne meoril 'round and 'round`, pr:`尼 摸 哩兒 繞 恩 繞`, zh:`在你的腦海裡轉啊轉`,
+           v:[{b:`네`,p:`代名詞`,m:`你的`},{b:`머리 ＋ -ㄹ(를)`,p:`名詞＋受格助詞`,m:`頭、腦袋（머릴 = 머리를）`}],
+           g:[`接下一句的「돌 거야」：<b>N을 돌다</b>「繞著 N 轉」，受格助詞表經過的地點。`]},
+          {ko:`{돌 거야} taka, taka`, rom:`dol geoya taka, taka`, pr:`頭兒 夠 呀 噠咔 噠咔`, sd:[`돌 거야 → [돌 꺼야]`], zh:`我會一直打轉，噠咔噠咔`,
+           v:[{b:`돌다 ＋ -(으)ㄹ 거야`,p:`動詞＋語尾`,m:`轉、旋轉 ＋「會…」`}],
+           g:[`<b>돌다</b> 語幹以ㄹ結尾，接 -(으)ㄹ 거야 時直接變 <b>돌 거야</b>。`,`taka taka 是像時鐘／旋轉的狀聲詞。`]},
+
+          {sec:`Chorus 3`, ko:`Girl, it must {go viral}`, rom:``, pr:`勾兒 依特 媽斯特 夠 外入`, zh:`女孩，這首歌一定要爆紅`, v:[{b:`go viral`,p:`英文片語`,m:`爆紅、被瘋傳`}], g:[`副歌關鍵句。`]},
+          {ko:`{문신}{처럼} {남는다 해도}, mm`, rom:`munsincheoreom namneunda haedo, mm`, pr:`木恩 新 秋 囉姆 男 能 搭 嘿 都 嗯`, zh:`就算會像刺青一樣永遠留下`,
+           v:[{b:`문신`,p:`名詞`,m:`刺青`},{b:`-처럼`,p:`助詞`,m:`像…一樣`},{b:`남다 ＋ -는다 해도`,p:`動詞＋語尾`,m:`留下、剩下 ＋「就算…也」`}],
+           g:[`<b>N처럼</b>：像 N 一樣。`,`<b>V-ㄴ/는다고 해도</b>（口語省略고 → -는다 해도）：「即使…也」，讓步語氣。`]},
+          {ko:`Girl, it must go viral`, rom:``, pr:`勾兒 依特 媽斯特 夠 外入`, zh:`女孩，這首歌一定要爆紅`, v:[], g:[`重複副歌。`]},
+          {ko:`{흔한} {사랑 노래}{라} {듣고 있니} 넌`, rom:`heunhan sarang noraera deutgo inni neon`, pr:`呵 南 撒 朗 諾 雷 拉 的 夠 因 你 農`, sd:[`흔한 → [흐난] ㅎ弱化`,`듣고 → [듣꼬]`,`있니 → [인니] 鼻音化`], zh:`你是因為這只是首常見的情歌，才在聽的嗎？`,
+           v:[{b:`흔하다`,p:`形容詞`,m:`常見的、普遍的`},{b:`사랑 노래`,p:`名詞`,m:`情歌`},{b:`-(이)라(서)`,p:`連接語尾`,m:`因為是…`},{b:`듣다 ＋ -고 있다 ＋ -니`,p:`動詞＋進行式＋疑問`,m:`聽 ＋「正在」＋「…嗎？」`}],
+           g:[`<b>N(이)라(서)</b>：「因為是 N」，口語常省略서。`,`<b>V-고 있다</b>：現在進行式。<b>-니</b>：半語疑問語尾。`,`句尾「넌」倒裝，把主詞放到最後加強語氣。`]},
+
+          ...CHANT(), ...CHANT().map(l => (delete l.sec, l)),
+
+          {sec:`Outro`, ko:`Oh, I'm {on my money}`, rom:``, pr:`喔 艾姆 昂 麥 媽你`, zh:`喔，我忙著賺錢、事業正好`, v:[{b:`on my money`,p:`英文俚語`,m:`專注賺錢、事業順利`}], g:[`嘻哈俚語，表示自己很成功、很忙。`]},
+          {ko:`But I'm {on my lonely}`, rom:``, pr:`巴特 艾姆 昂 麥 龍利`, zh:`但我卻孤單一人`, v:[{b:`on my lonely`,p:`英文俚語`,m:`孤零零的（仿 on my own）`}], g:[`和上一句押韻對照：成功了，卻寂寞。`]},
+          {ko:`So {what you up to} now?`, rom:``, pr:`搜 哇 丘 阿普 兔 惱`, zh:`所以你現在過得怎樣？`, v:[{b:`what (are) you up to`,p:`英文口語`,m:`你在忙什麼／最近在幹嘛`}], g:[`口語省略 are。全曲最後一句，像前任傳來的一句試探。`]},
+        ]
+      },
+      // ↓ 同專輯下一首範例：複製上面的物件，改 id / title / youtubeId / lines 即可
+    ]
+  },
+  // ↓ 新專輯範例：{ id:`xxx`, title:`...`, type:`...`, year:2025, cover:`images/xxx.jpg`, songs:[...] }
+];
+
+/* =====================================================================
+   程式區
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const state = { album:null, song:null, timing:[], active:-1, open:-1, calib:false, ptr:0, autoScroll:true, kwSel:null, rate:1, wipe:true };
+let player = null, playerReady = false, pendingVideo = null;
+
+const fmt = t => { if (t == null) return '--:--'; const m = Math.floor(t/60), s = (t%60); return `${m}:${s.toFixed(1).padStart(4,'0')}`; };
+const toast = msg => { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); };
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tKey = () => `bnd-ktv-timing:${state.album.id}/${state.song.id}`;
+const oKey = () => tKey() + ':offset';
+// 第 i 句在 MV 上的實際秒數（= 時間軸 + 整體偏移）
+const T = i => state.timing[i] == null ? null : Math.max(0, state.timing[i] + state.offset);
+// 把某句捲到最上面（手機版貼齊置頂影片的下緣）
+function scrollToLine(el, smooth = true){
+  const top = innerWidth >= 960 ? 16 : $('#playerWrap').offsetHeight + 8;
+  scrollTo({top: el.getBoundingClientRect().top + scrollY - top, behavior: smooth ? 'smooth' : 'auto'});
+}
+function setOffset(v){
+  state.offset = Math.round(v * 10) / 10;
+  localStorage.setItem(oKey(), state.offset);
+  $('#offLabel').textContent = `偏移 ${state.offset >= 0 ? '+' : ''}${state.offset.toFixed(1)}s`;
+  refreshStamps();
+}
+
+/* ---------- 選單 ---------- */
+function renderAlbums(){
+  $('#albumList').innerHTML = ALBUMS.map(a => `
+    <button class="album ${a.id === state.album.id ? 'on' : ''}" data-album="${a.id}" aria-pressed="${a.id === state.album.id}">
+      <img src="${a.cover}" alt="${esc(a.title)} 專輯封面" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="an">[${esc(a.title)}]</div>
+      <div class="ay">${esc(a.type)} · ${a.year}</div>
+    </button>`).join('');
+}
+function renderSongs(){
+  $('#songList').innerHTML = state.album.songs.map((s,i) => `
+    <button class="pill ${s.id === state.song.id ? 'on' : ''}" data-song="${s.id}">${String(i+1).padStart(2,'0')}. ${esc(s.title)}${s.note ? `<small>${esc(s.note)}</small>` : ''}</button>`).join('');
+}
+
+/* ---------- 歌詞 ---------- */
+// 每個字包成 <span class="ch">，KTV 逐字變色用
+const chars = s => Array.from(s).map(c => c === ' ' ? ' ' : `<span class="ch">${esc(c)}</span>`).join('');
+/* ---------- 韓文發音規則：自動算出每個字「實際唸法」的羅馬拼音 ----------
+   處理：連音、ㅎ 弱化／脫落、激音化、鼻音化、硬音化（含 -ㄹ 거야／-ㄹ게） */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const LIA = {ㄱ:['','ㄱ'],ㄲ:['','ㄲ'],ㄳ:['ㄱ','ㅆ'],ㄴ:['','ㄴ'],ㄵ:['ㄴ','ㅈ'],ㄶ:['','ㄴ'],ㄷ:['','ㄷ'],ㄹ:['','ㄹ'],ㄺ:['ㄹ','ㄱ'],ㄻ:['ㄹ','ㅁ'],
+  ㄼ:['ㄹ','ㅂ'],ㄽ:['ㄹ','ㅆ'],ㄾ:['ㄹ','ㅌ'],ㄿ:['ㄹ','ㅍ'],ㅀ:['','ㄹ'],ㅁ:['','ㅁ'],ㅂ:['','ㅂ'],ㅄ:['ㅂ','ㅆ'],ㅅ:['','ㅅ'],ㅆ:['','ㅆ'],
+  ㅈ:['','ㅈ'],ㅊ:['','ㅊ'],ㅋ:['','ㅋ'],ㅌ:['','ㅌ'],ㅍ:['','ㅍ'],ㅎ:['','ㅇ']};
+const GK = 'ㄱㄲㅋㄳㄺ', GT = 'ㄷㅅㅆㅈㅊㅌ', GP = 'ㅂㅍㅄㄿ';
+const TENSE = {ㄱ:'ㄲ',ㄷ:'ㄸ',ㅂ:'ㅃ',ㅅ:'ㅆ',ㅈ:'ㅉ'}, ASP = {ㄱ:'ㅋ',ㄷ:'ㅌ',ㅈ:'ㅊ'};
+const R_CHO = {ㄱ:'g',ㄲ:'kk',ㄴ:'n',ㄷ:'d',ㄸ:'tt',ㄹ:'r',ㅁ:'m',ㅂ:'b',ㅃ:'pp',ㅅ:'s',ㅆ:'ss',ㅇ:'',ㅈ:'j',ㅉ:'jj',ㅊ:'ch',ㅋ:'k',ㅌ:'t',ㅍ:'p',ㅎ:'h'};
+const R_JUNG = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+const R_JONG = c => !c ? '' : GK.includes(c) ? 'k' : 'ㄴㄵㄶ'.includes(c) ? 'n' : 'ㄹㄼㄽㄾㅀ'.includes(c) ? 'l'
+  : 'ㅁㄻ'.includes(c) ? 'm' : GP.includes(c) ? 'p' : c === 'ㅇ' ? 'ng' : 't';
+const isH = c => c >= '가' && c <= '힣';
+function pronounce(text){
+  const s = []; let gap = true;
+  for (const c of text){
+    if (isH(c)){ const n = c.charCodeAt(0) - 0xAC00; s.push({c:CHO[Math.floor(n/588)], v:JUNG[Math.floor(n%588/28)], f:JONG[n%28], gap}); gap = false; }
+    else gap = true;
+  }
+  for (let i = 0; i < s.length - 1; i++){
+    const a = s[i], b = s[i+1], F = a.f, C = b.c;
+    const lTense = F === 'ㄹ' && C === 'ㄱ' && 'ㅓㅔ'.includes(b.v) && (b.f === '' || b.f === 'ㄹ'); // 갈 거야、빌게
+    if (b.gap){ if (lTense) b.c = 'ㄲ'; continue; }
+    if (!F) continue;
+    if (C === 'ㅇ'){ if (F !== 'ㅇ'){ const [r, m] = LIA[F]; a.f = r; b.c = m; } }
+    else if (C === 'ㅎ'){
+      if ('ㄱㄺ'.includes(F)){ a.f = F === 'ㄺ' ? 'ㄹ' : ''; b.c = 'ㅋ'; }
+      else if (GT.includes(F)){ a.f = ''; b.c = 'ㅈㅊ'.includes(F) ? 'ㅊ' : 'ㅌ'; }
+      else if ('ㅂㄼ'.includes(F)){ a.f = F === 'ㄼ' ? 'ㄹ' : ''; b.c = 'ㅍ'; }
+      else if ('ㄴㄹㅁ'.includes(F)){ a.f = ''; b.c = F; }
+    }
+    else if ('ㅎㄶㅀ'.includes(F) && ASP[C]){ a.f = F === 'ㄶ' ? 'ㄴ' : F === 'ㅀ' ? 'ㄹ' : ''; b.c = ASP[C]; }
+    else if ('ㄴㅁ'.includes(C)){
+      if (GK.includes(F)) a.f = 'ㅇ'; else if (GT.includes(F) || F === 'ㅎ') a.f = 'ㄴ'; else if (GP.includes(F)) a.f = 'ㅁ';
+      else if (F === 'ㄹ' && C === 'ㄴ') b.c = 'ㄹ';
+    }
+    else if (TENSE[C] && (GK + GT + GP).includes(F)) b.c = TENSE[C];
+    else if (lTense) b.c = 'ㄲ';
+  }
+  return s.map((x, i) => (x.c === 'ㄹ' && i && !x.gap && s[i-1].f === 'ㄹ' ? 'l' : R_CHO[x.c]) + R_JUNG[JUNG.indexOf(x.v)] + R_JONG(x.f));
+}
+
+/* ---------- 把一句歌詞拆成「字＋下方小字（拼音／空耳）」 ---------- */
+function koHTML(L, i){
+  const roms = pronounce(L.ko.replace(/[{}]/g, ''));
+  // 空耳只標韓文字。pr 可以只寫韓文字的空耳；若也寫了英文單字的，會自動略過
+  const kk = (L.pr || '').split(/\s+/).filter(Boolean);
+  const plain = L.ko.replace(/[{}]/g, '');
+  const nH = roms.length, nE = (plain.match(/'?[A-Za-z][A-Za-z'’\-]*/g) || []).length;
+  const skipEn = kk.length === nH + nE && nE > 0;
+  let hi = 0, ui = 0, k = 0;
+  const unit = (main, rom, kong) => `<span class="u"><span class="m">${chars(main)}</span><span class="r">${rom || '&nbsp;'}</span><span class="k">${kong ? esc(kong) : '&nbsp;'}</span></span>`;
+  const bare = main => `<span class="u"><span class="m">${chars(main)}</span></span>`;   // 英文、標點：不標小字
+  const word = w => w.match(/'?[A-Za-z][A-Za-z'’\-]*|[가-힣]|[^가-힣A-Za-z]/g).map(t =>
+      isH(t) ? unit(t, roms[hi++], kk[ui++])
+    : /[A-Za-z]/.test(t) ? (skipEn && ui++, bare(t))
+    : bare(t)).join('');
+  const seg = (s, inPill) => s.split(/(\s+)/).filter(Boolean).map(w => /^\s+$/.test(w)
+    ? (inPill ? '<span class="sp"></span>' : ' ')
+    : (inPill ? word(w) : `<span class="w">${word(w)}</span>`)).join('');
+  const html = L.ko.split(/(\{[^}]+\})/).filter(Boolean).map(p => p.startsWith('{')
+    ? `<button class="kw" data-k="${k++}">${seg(p.slice(1, -1), true)}</button>`
+    : seg(p, false)).join('');
+  if (nH && ui !== kk.length) console.warn(`第 ${i+1} 句空耳數量對不上：${ui} 個字 vs ${kk.length} 個空耳`, L.ko);
+  return html;
+}
+// 估算每個字的「拍數」：韓文音節 1 拍、英文字母約 0.3 拍、標點 0
+const weightOf = c => /[가-힣]/.test(c) ? 1 : /[A-Za-z]/.test(c) ? 0.3 : 0;
+function prepWipe(el){
+  if (el._chs) return el._chs;
+  const chs = [...el.querySelectorAll('.ko .ch')];
+  let acc = 0; const cum = chs.map(n => (acc += weightOf(n.textContent)));
+  return el._chs = { chs, cum, total: acc, shown: 0 };
+}
+function paintWipe(el, k){
+  const w = prepWipe(el); if (w.shown === k) return;
+  w.chs.forEach((n, i) => n.classList.toggle('sung', i < k)); w.shown = k;
+}
+function cardHTML(L, i){
+  const surfaces = [...L.ko.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+  const vocab = (L.v || []).map((v,k) => `
+    <li class="vrow" data-k="${k}"><span class="s">${esc(surfaces[k] || v.b)}</span>
+      <span class="b">${esc(v.b)}<em>${esc(v.p)}</em></span><span class="m">${esc(v.m)}</span></li>`).join('')
+    || `<li class="vrow"><span class="m">本句沒有標註的韓文單字，直接跟著唱就好！</span></li>`;
+  const gram = (L.g || []).map(g => `<li>${g}</li>`).join('');
+  return `<div class="card">
+      <h4>① 重點單字（原型・詞性・意思）</h4><ul>${vocab}</ul>
+      <h4>② 整句文法拆解</h4><ul class="gl">${gram}</ul>
+      <div class="cact">
+        <button class="x" data-act="close">收起</button>
+        <button class="again" data-act="again">↺ 重聽這一句</button>
+        <button class="play" data-act="play">▶ 繼續播放</button>
+      </div></div>`;
+}
+function renderLyrics(){
+  const lines = state.song.lines;
+  $('#lyrics').innerHTML = lines.map((L,i) => `
+    ${L.sec ? `<div class="sec">${esc(L.sec)}</div>` : ''}
+    <article class="line" data-i="${i}" id="l${i}">
+      <div class="lhead">
+        <div class="ko">${koHTML(L, i)}</div>
+        <div class="side"><button class="ana" data-act="ana">解析</button><span class="tstamp" data-ts></span></div>
+      </div>
+      ${(L.sd||[]).length ? `<div class="sdrow">${L.sd.map(s => `<span class="sd">🔗 ${esc(s)}</span>`).join('')}</div>` : ''}
+      <div class="zh">${esc(L.zh)}</div>
+      <div class="cwrap"><div></div></div>
+    </article>`).join('') || `<div class="empty">這首歌的歌詞還在準備中…</div>`;
+  state.active = -1; state.open = -1;
+  refreshStamps();
+}
+function refreshStamps(){
+  document.querySelectorAll('.line').forEach(el => {
+    const i = +el.dataset.i, t = T(i), ts = el.querySelector('[data-ts]');
+    ts.textContent = fmt(t); ts.classList.toggle('none', t == null);
+    el.classList.toggle('ptr', state.calib && i === state.ptr);
+  });
+  if (state.calib){
+    const L = state.song.lines[state.ptr];
+    $('#calibNext').innerHTML = L
+      ? `<b>下一句 #${state.ptr+1}/${state.song.lines.length}</b>：播放 MV，唱到這句開頭時按 Space<span>${esc(L.ko.replace(/[{}]/g,''))}</span>`
+      : `<b>✓ 全部 ${state.song.lines.length} 句已標記完成！</b><span>按「匯出 JSON」把時間軸貼給 Claude 寫死進資料。</span>`;
+  }
+}
+
+/* ---------- 解析卡 ---------- */
+function openCard(i, k){
+  const el = document.getElementById('l'+i); if (!el) return;
+  if (state.open !== i) closeCard();
+  const wrap = el.querySelector('.cwrap > div');
+  if (!wrap.firstChild) wrap.innerHTML = cardHTML(state.song.lines[i], i);
+  el.classList.add('open'); state.open = i;
+  el.querySelectorAll('.kw,.vrow').forEach(n => n.classList.toggle('sel', k != null && +n.dataset.k === k));
+  if (playerReady && player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo();
+  setTimeout(() => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > innerHeight - 20) el.scrollIntoView({behavior:'smooth', block:'end'});
+  }, 360);
+}
+function closeCard(){
+  if (state.open < 0) return;
+  const el = document.getElementById('l'+state.open);
+  if (el){ el.classList.remove('open'); el.querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); }
+  state.open = -1;
+}
+
+/* ---------- 播放器 ---------- */
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('yt', {
+    videoId: pendingVideo || state.song.youtubeId,
+    playerVars: { playsinline:1, rel:0, modestbranding:1 },
+    events: {
+      onReady: () => { playerReady = true; player.unMute(); player.setVolume(100); },
+      // 換歌或重新播放時，YouTube 會把速度重設成 1x，這裡把選好的速度套回去
+      onStateChange: e => { if (e.data === YT.PlayerState.PLAYING && state.rate && player.getPlaybackRate() !== state.rate) player.setPlaybackRate(state.rate); },
+      onPlaybackRateChange: e => { if (e.data !== state.rate){ state.rate = e.data; document.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', +b.dataset.rate === e.data)); } }
+    }
+  });
+};
+function loadVideo(id){
+  if (playerReady) player.cueVideoById(id);
+  else pendingVideo = id;
+}
+function seekPlay(t){
+  if (!playerReady) return toast('影片還在載入中，請稍候');
+  player.seekTo(t, true); player.playVideo();
+}
+setInterval(() => {
+  if (!playerReady || state.calib) return;
+  const ts = state.timing; if (!ts.length) return;
+  const cur = player.getCurrentTime();
+  let idx = -1;
+  for (let i = 0; i < ts.length; i++){ const t = T(i); if (t != null && t <= cur + 0.05) idx = i; }
+  if (idx !== state.active){
+    const prev = document.getElementById('l'+state.active);
+    if (prev){ prev.classList.remove('active'); paintWipe(prev, 0); }
+    state.active = idx;
+    document.querySelectorAll('.line').forEach(n => n.classList.toggle('past', +n.dataset.i < idx));
+    const el = document.getElementById('l'+idx);
+    if (el){
+      el.classList.add('active');
+      // 唱到的這句固定在最上面，後面的歌詞自動往上推
+      if (state.autoScroll && state.open < 0 && player.getPlayerState() === YT.PlayerState.PLAYING) scrollToLine(el);
+    }
+  }
+  // KTV 逐字變色：在「這句開始 → 估算唱完」之間，依拍數比例把字一個個塗色
+  const el = document.getElementById('l'+idx);
+  if (el && state.wipe){
+    const w = prepWipe(el), start = T(idx), next = T(idx + 1);
+    const est = w.total * 0.3 + 0.4;                       // 約 0.3 秒一拍
+    const dur = Math.max(0.5, next != null ? Math.min(next - start - 0.15, est) : est);
+    const beats = Math.min(1, (cur - start) / dur) * w.total;
+    let k = w.cum.findIndex(c => c > beats + 0.001);
+    if (k < 0) k = w.chs.length;
+    paintWipe(el, k);
+  }
+}, 80);
+
+/* ---------- 校準模式 ---------- */
+function saveTiming(){ localStorage.setItem(tKey(), JSON.stringify(state.timing)); }
+function mark(){
+  if (!playerReady) return toast('影片還在載入中');
+  if (state.ptr >= state.song.lines.length) return toast('已經標記到最後一句了');
+  state.timing[state.ptr] = Math.round((player.getCurrentTime() - state.offset) * 100) / 100;
+  saveTiming();
+  const done = state.ptr; state.ptr++;
+  refreshStamps();
+  const el = document.getElementById('l'+done);
+  el.classList.add('active'); setTimeout(() => el.classList.remove('active'), 400);
+  document.getElementById('l'+state.ptr)?.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function undo(){
+  if (state.ptr <= 0) return;
+  state.ptr--; state.timing[state.ptr] = null;
+  while (state.timing.length && state.timing[state.timing.length-1] == null) state.timing.pop();
+  saveTiming(); refreshStamps();
+  document.getElementById('l'+state.ptr)?.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function setCalib(on){
+  state.calib = on;
+  $('#stage').classList.toggle('calib-on', on);
+  $('#calibBtn').classList.toggle('on', on);
+  document.getElementById('l'+state.active)?.classList.remove('active'); state.active = -1;
+  document.querySelectorAll('.line.past').forEach(n => n.classList.remove('past'));
+  if (on){
+    state.ptr = state.timing.findIndex(t => t == null);
+    if (state.ptr < 0) state.ptr = state.timing.length;
+    closeCard();
+    toast('校準模式：播放 MV，每句開頭按 Space（請先點一下頁面空白處，讓鍵盤焦點離開影片）');
+  }
+  refreshStamps();
+}
+function exportJSON(){
+  const t = state.song.lines.map((_,i) => state.timing[i] ?? null);
+  return JSON.stringify({album: state.album.id, song: state.song.id, offset: state.offset, timing: t});
+}
+function openDlg(mode){
+  const d = $('#jsonDlg');
+  d.dataset.mode = mode;
+  if (mode === 'export'){
+    $('#dlgTitle').textContent = '匯出時間軸 JSON';
+    $('#dlgDesc').textContent = '已自動複製！把這段貼給 Claude，就能寫死進這首歌的預設資料，所有 ONEDOOR 打開都會自動同步跟唱。';
+    $('#jsonText').value = exportJSON();
+    $('#dlgAction').textContent = '再複製一次';
+    navigator.clipboard?.writeText($('#jsonText').value).catch(() => {});
+  } else {
+    $('#dlgTitle').textContent = '匯入時間軸 JSON';
+    $('#dlgDesc').textContent = '貼上先前匯出的 JSON（或只貼秒數陣列 [1.2, 3.4, ...]），套用後會存在這台裝置。';
+    $('#jsonText').value = '';
+    $('#dlgAction').textContent = '套用';
+  }
+  d.showModal();
+}
+
+/* ---------- 路由（分享網址用） ---------- */
+function load(albumId, songId, push){
+  const album = ALBUMS.find(a => a.id === albumId) || ALBUMS[0];
+  const song = album.songs.find(s => s.id === songId) || album.songs[0];
+  const changed = song !== state.song;
+  state.album = album; state.song = song;
+  const saved = JSON.parse(localStorage.getItem(`bnd-ktv-timing:${album.id}/${song.id}`) || 'null');
+  state.timing = Array.isArray(saved) ? saved : (song.timing || []).slice();
+  const so = localStorage.getItem(`bnd-ktv-timing:${album.id}/${song.id}:offset`);
+  state.offset = so != null ? +so : (song.offset || 0);
+  renderAlbums(); renderSongs();
+  if (changed){ renderLyrics(); loadVideo(song.youtubeId); }
+  setOffset(state.offset);
+  if (state.calib) setCalib(true);
+  const h = `#/${album.id}/${song.id}`;
+  if (push && location.hash !== h) history.replaceState(null, '', h);
+  document.title = `${song.title} · BOYNEXTDOOR 韓文 KTV 學習室`;
+}
+function fromHash(){ const [, a, s] = location.hash.split('/'); load(a, s, true); }
+addEventListener('hashchange', fromHash);
+
+/* ---------- 事件 ---------- */
+$('#albumList').addEventListener('click', e => {
+  const b = e.target.closest('[data-album]'); if (!b) return;
+  const a = ALBUMS.find(x => x.id === b.dataset.album);
+  load(a.id, a.songs[0]?.id, true);
+});
+$('#songList').addEventListener('click', e => {
+  const b = e.target.closest('[data-song]'); if (b) load(state.album.id, b.dataset.song, true);
+});
+$('#lyrics').addEventListener('click', e => {
+  const lineEl = e.target.closest('.line'); if (!lineEl) return;
+  const i = +lineEl.dataset.i;
+  const kw = e.target.closest('.kw'), act = e.target.closest('[data-act]');
+  if (kw) return openCard(i, +kw.dataset.k);
+  if (act){
+    const a = act.dataset.act;
+    if (a === 'ana') return state.open === i ? closeCard() : openCard(i, null);
+    if (a === 'close') return closeCard();
+    if (a === 'play'){ closeCard(); return playerReady ? player.playVideo() : toast('影片還在載入中'); }
+    if (a === 'again'){
+      closeCard();
+      const t = T(i);
+      if (t == null){ toast('這句還沒校準秒數，先從目前位置繼續播放'); return playerReady && player.playVideo(); }
+      return seekPlay(Math.max(0, t - 0.3));
+    }
+  }
+  if (e.target.closest('.card')) return;
+  // 點非單字的空白處：跳轉到這句
+  if (state.calib){ state.ptr = i; refreshStamps(); return toast(`下一次標記會從第 ${i+1} 句開始`); }
+  const t = T(i);
+  if (t == null) return toast('這句還沒有時間軸，可用「創作者校準模式」對拍');
+  seekPlay(t);
+  scrollToLine(lineEl);
+});
+document.querySelectorAll('[data-row]').forEach(b => b.addEventListener('click', () => {
+  b.classList.toggle('on'); $('#lyrics').classList.toggle('hide-' + b.dataset.row, !b.classList.contains('on'));
+}));
+$('#autoScrollBtn').onclick = e => { state.autoScroll = !state.autoScroll; e.currentTarget.classList.toggle('on', state.autoScroll); };
+$('#calibBtn').onclick = () => setCalib(!state.calib);
+$('#wipeBtn').onclick = e => {
+  state.wipe = !state.wipe; e.currentTarget.classList.toggle('on', state.wipe);
+  if (!state.wipe) document.querySelectorAll('.line').forEach(l => l._chs && paintWipe(l, 0));
+};
+// 播放速度（歌詞同步是依影片時間，所以慢速時字幕也會跟著慢下來）
+function setRate(r){
+  state.rate = r;
+  document.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', +b.dataset.rate === r));
+  if (playerReady) player.setPlaybackRate(r);
+}
+document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => { setRate(+b.dataset.rate); toast(`播放速度 ${b.textContent}`); });
+document.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { setOffset(state.offset + +b.dataset.off); state.active = -2; });
+$('#markBtn').onclick = mark;
+$('#undoBtn').onclick = undo;
+$('#exportBtn').onclick = () => openDlg('export');
+$('#importBtn').onclick = () => openDlg('import');
+$('#resetBtn').onclick = () => {
+  if (!confirm('確定清除這台裝置上這首歌的校準秒數？（會回到內建預設時間軸）')) return;
+  localStorage.removeItem(tKey()); localStorage.removeItem(oKey());
+  state.timing = (state.song.timing || []).slice(); state.ptr = 0; setOffset(state.song.offset || 0); toast('已清除本機校準');
+};
+$('#dlgClose').onclick = () => $('#jsonDlg').close();
+$('#dlgAction').onclick = () => {
+  const d = $('#jsonDlg');
+  if (d.dataset.mode === 'export'){ navigator.clipboard?.writeText($('#jsonText').value).then(() => toast('已複製 JSON')); return; }
+  try {
+    const j = JSON.parse($('#jsonText').value);
+    const arr = Array.isArray(j) ? j : j.timing;
+    if (!Array.isArray(arr)) throw 0;
+    state.timing = arr.map(x => x == null ? null : +x); saveTiming();
+    if (!Array.isArray(j) && typeof j.offset === 'number') setOffset(j.offset); else refreshStamps(); d.close(); toast(`已套用 ${arr.filter(x => x != null).length} 句時間軸`);
+  } catch { toast('JSON 格式看起來不對，請再檢查一次'); }
+};
+$('#shareBtn').onclick = async () => {
+  const url = location.href;
+  try { await navigator.clipboard.writeText(url); toast('已複製分享網址！'); }
+  catch { prompt('複製這個網址分享：', url); }
+};
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea') || $('#jsonDlg').open) return;
+  if (e.code === 'Space'){
+    e.preventDefault();
+    if (state.calib) return mark();
+    if (!playerReady) return;
+    player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo();
+  } else if (state.calib && (e.code === 'Backspace' || e.code === 'ArrowLeft')){ e.preventDefault(); undo(); }
+  else if (e.code === 'Escape') closeCard();
+});
+
+/* ---------- 手機：歌詞卡捲動時避開置頂影片 ---------- */
+function syncOffset(){ document.documentElement.style.setProperty('--ph', $('#playerWrap').offsetHeight + 'px'); }
+addEventListener('resize', syncOffset);
+
+/* ---------- 啟動 ---------- */
+fromHash();
+syncOffset();
+const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
+</script>
+</body>
+</html>
