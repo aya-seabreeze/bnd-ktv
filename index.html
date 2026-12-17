@@ -204,6 +204,7 @@ dialog .sec2{background:#EEF1F4}
 
 <div class="toast" id="toast"></div>
 
+<script src="word-timing.js"></script>
 <script>
 /* =====================================================================
    資料區：之後要擴充只要改這裡
@@ -1008,11 +1009,33 @@ function koHTML(L, i){
 }
 // 估算每個字的「拍數」：韓文音節 1 拍、英文字母約 0.3 拍、標點 0
 const weightOf = c => /[가-힣]/.test(c) ? 1 : /[A-Za-z]/.test(c) ? 0.3 : 0;
+// 逐字時間（word-timing.js）：每個韓文字／英文單字是一個「單位」，存的是距離這句開始幾百分之一秒
+const UNIT_RE = /[가-힣]|[A-Za-zÀ-ÿ]+(?:['’][A-Za-zÀ-ÿ]+)*/g;
+function charTimes(i, nCh){
+  const raw = typeof WORD_TIMING !== 'undefined' && WORD_TIMING[state.song.id] && WORD_TIMING[state.song.id][i];
+  if (!raw) return null;
+  const ut = raw.split(' ').map(x => x / 100);
+  const plain = state.song.lines[i].ko.replace(/[{}]/g, '');
+  const units = [...plain.matchAll(UNIT_RE)];
+  if (units.length !== ut.length) return null;
+  // 先給每個字元一個時間（含空白），英文單字的字母在這個字和下一個字之間平均分配
+  const t = new Array(plain.length).fill(null);
+  units.forEach((m, u) => {
+    const len = m[0].length, end = u + 1 < ut.length ? ut[u + 1] : ut[u] + 0.25 * len;
+    const span = Math.min(end - ut[u], 0.12 * len + 0.15);
+    for (let j = 0; j < len; j++) t[m.index + j] = ut[u] + span * j / len;
+  });
+  // 標點跟著前一個字一起亮（句首的標點跟第一個字）
+  let prev = ut[0];
+  for (let c = 0; c < t.length; c++){ if (t[c] == null) t[c] = prev; else prev = t[c]; }
+  const out = [...plain].map((c, k) => c === ' ' ? null : t[k]).filter(x => x !== null);
+  return out.length === nCh ? out : null;
+}
 function prepWipe(el){
   if (el._chs) return el._chs;
   const chs = [...el.querySelectorAll('.ko .ch')];
   let acc = 0; const cum = chs.map(n => (acc += weightOf(n.textContent)));
-  return el._chs = { chs, cum, total: acc, shown: 0 };
+  return el._chs = { chs, cum, total: acc, shown: 0, times: charTimes(+el.dataset.i, chs.length) };
 }
 function paintWipe(el, k){
   const w = prepWipe(el); if (w.shown === k) return;
@@ -1130,6 +1153,12 @@ setInterval(() => {
   const el = document.getElementById('l'+idx);
   if (el && state.wipe){
     const w = prepWipe(el), start = T(idx), next = T(idx + 1);
+    if (w.times){                                         // 有逐字時間：照歌手實際唱的節奏變色
+      const el2 = cur - start + 0.05;
+      let k = w.times.findIndex(t => t > el2);
+      paintWipe(el, k < 0 ? w.chs.length : k);
+      return;
+    }
     const est = (w.total * 0.19 + 0.15) / state.wipeK;     // 約 0.19 秒一個韓文字（K-pop 一般演唱速度）
     const dur = Math.max(0.5, next != null ? Math.min(next - start - 0.15, est) : est);
     const beats = Math.min(1, (cur - start) / dur) * w.total;
@@ -1208,6 +1237,8 @@ function load(albumId, songId, push){
   const saved = JSON.parse(localStorage.getItem(`bnd-ktv-t2:${album.id}/${song.id}`) || 'null');
   state.timing = Array.isArray(saved) ? saved : (song.timing || []).slice();
   const so = localStorage.getItem(`bnd-ktv-t2:${album.id}/${song.id}:offset`);
+  // 有逐字時間的歌，變色已經跟著歌聲走，不需要「變色速度」按鈕
+  $('#wipeSpeedBtn').hidden = typeof WORD_TIMING !== 'undefined' && !!WORD_TIMING[song.id];
   const mv = $('#mvBtn'); mv.hidden = !song.mvId; mv.href = song.mvId ? `https://www.youtube.com/watch?v=${song.mvId}` : '#';
   state.offset = so != null ? +so : (song.offset || 0);
   renderAlbums(); renderSongs();
